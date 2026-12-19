@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub release tag to attach the executable to
+        required: true
+        default: v1.0.1
 
 permissions:
   contents: write
@@ -29,4 +35,4 @@ jobs:
       - name: Attach executable to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" "dist/EVE-SomRa.exe" --clobber
+        run: gh release upload "${{ inputs.release_tag || github.ref_name }}" "dist/EVE-SomRa.exe" --clobber
