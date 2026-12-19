@@ -1,4 +1,4 @@
-# EVE SomRa — только стандартная библиотека Python 3.10+
-# Зависимостей не требуется. Для расширения (опционально):
-# requests>=2.31  # если хотите заменить urllib
-# flask>=3.0      # если хотите Flask вместо http.server
+# EVE SomRa Desktop — Python 3.10+ и стандартная библиотека.
+# Внешние пакеты Python не требуются.
+# tkinter входит в Python для Windows/macOS; в Linux установите python3-tk,
+# если он не был включён в вашу сборку Python.

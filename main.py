@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""EVE Online Battle Analyzer & Fit Generator — CLI.
+"""EVE Online Battle Analyzer & Fit Generator.
+
+По умолчанию запускается ДЕСКТОПНОЕ приложение (Tkinter).
+CLI-команды доступны как подкоманды.
 
 Использование:
-  python main.py demo                          # демо-бой + анализ
-  python main.py analyze --battle <id>         # анализ боя с zKillboard
-  python main.py analyze --file battle.json    # анализ из файла
-  python main.py fit --ship Ishtar --mode pvp  # фит PvP
-  python main.py fit --ship Raven --mode pve   # фит PvE
-  python main.py fits --mode pvp               # список всех фитов
-  python main.py ships                         # список кораблей
-  python main.py web                           # веб-интерфейс
+  python main.py                          # десктопное приложение (GUI)
+  python main.py desktop                  # то же самое
+  python main.py demo                     # демо-бой + анализ (текст)
+  python main.py analyze --battle <id>    # анализ боя с zKillboard
+  python main.py analyze --file battle.json
+  python main.py fit --ship Ishtar --mode pvp
+  python main.py fit --ship Raven --mode pve
+  python main.py fits --mode pvp
+  python main.py ships
 """
 from __future__ import annotations
 import argparse
@@ -21,12 +25,15 @@ from eve_analyzer import BattleAnalyzer, FitGenerator, ZKillboardFetcher, FileLo
 from eve_analyzer.report import format_isk, fits_comparison_text
 
 
+def cmd_desktop(args):
+    from desktop_app import run
+    run()
+
+
 def cmd_demo(args):
     battle = load_demo_battle()
-    analyzer = BattleAnalyzer()
-    result = analyzer.analyze(battle)
+    result = BattleAnalyzer().analyze(battle)
     print(text_report(result))
-    # Показать один фит для примера
     gen = FitGenerator()
     fit = gen.get_fit("Ishtar", "pvp")
     if fit:
@@ -70,7 +77,6 @@ def cmd_analyze(args):
 
     if args.fit:
         gen = FitGenerator()
-        # Адаптируем под доминирующий тип урона
         top_type = max(result.damage_by_type.items(), key=lambda x: x[1])[0] if result.damage_by_type else ""
         top_weapon = max(result.damage_by_weapon.items(), key=lambda x: x[1])[0] if result.damage_by_weapon else ""
         fit = gen.get_fit(args.fit, args.mode or "pvp")
@@ -127,19 +133,24 @@ def cmd_compare(args):
     print(f"\nЛучший DPS: {comp['best_dps']} | Лучший EHP: {comp['best_ehp']} | Самый дешёвый: {comp['cheapest']}")
 
 
-def cmd_web(args):
-    from web_app import run
-    run(host=args.host, port=args.port)
+def main(argv=None):
+    # Без аргументов — десктопное приложение
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv:
+        cmd_desktop(None)
+        return
 
-
-def main():
     parser = argparse.ArgumentParser(description="EVE Online Battle Analyzer & Fit Generator")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_demo = sub.add_parser("demo", help="Демо-бой и анализ")
+    p_desktop = sub.add_parser("desktop", help="Десктопное приложение (GUI, по умолчанию)")
+    p_desktop.set_defaults(func=cmd_desktop)
+
+    p_demo = sub.add_parser("demo", help="Демо-бой и анализ (текст)")
     p_demo.set_defaults(func=cmd_demo)
 
-    p_an = sub.add_parser("analyze", help="Анализ боя")
+    p_an = sub.add_parser("analyze", help="Анализ боя (текст)")
     p_an.add_argument("--battle", help="ID боя на zKillboard")
     p_an.add_argument("--file", help="JSON/CSV файл с киллмейлами")
     p_an.add_argument("--demo", action="store_true", help="Использовать демо-данные")
@@ -148,7 +159,7 @@ def main():
     p_an.add_argument("--mode", default="pvp", choices=["pvp", "pve"])
     p_an.set_defaults(func=cmd_analyze)
 
-    p_fit = sub.add_parser("fit", help="Получить фит")
+    p_fit = sub.add_parser("fit", help="Получить фит (текст)")
     p_fit.add_argument("--ship", required=True, help="Название корабля (Ishtar, Raven, ...)")
     p_fit.add_argument("--mode", default="pvp", choices=["pvp", "pve"])
     p_fit.add_argument("--variant", help="Вариант фита (подстрока)")
@@ -169,12 +180,7 @@ def main():
     p_cmp.add_argument("--mode", default="pvp", choices=["pvp", "pve"])
     p_cmp.set_defaults(func=cmd_compare)
 
-    p_web = sub.add_parser("web", help="Веб-интерфейс")
-    p_web.add_argument("--host", default="0.0.0.0")
-    p_web.add_argument("--port", type=int, default=8080)
-    p_web.set_defaults(func=cmd_web)
-
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     args.func(args)
 
 

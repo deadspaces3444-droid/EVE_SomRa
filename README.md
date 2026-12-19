@@ -1,6 +1,16 @@
 # EVE SomRa — Battle Analyzer & Fit Generator
 
-Программа на Python для анализа итогов боёв в **EVE Online** и подбора фитов для **PvP** и **PvE**.
+**Десктопное приложение** на Python (Tkinter) для анализа итогов боёв в **EVE Online** и подбора фитов для **PvP** и **PvE**. Веб-версия удалена.
+
+Запуск графического приложения без параметров:
+
+```bash
+python main.py
+# или
+python main.py desktop
+```
+
+В приложении: отдельные вкладки анализа боя, генератора фитов, базы кораблей и справки; меню, график урона, экспорт отчётов, копирование DNA-строк, сравнение кораблей и горячие клавиши.
 
 ## Возможности
 
@@ -21,8 +31,8 @@
 - Сравнение фитов по DPS / EHP / цене
 - Экспорт в DNA-строку для импорта в игру
 
-### 🌐 Веб-интерфейс
-Тёмный EVE-стиль, три вкладки: Анализ боя, Генератор фитов, База кораблей. Работает без зависимостей (только stdlib).
+### 🖥️ Десктопный интерфейс
+Тёмная тема, нативное окно Tkinter, четыре вкладки, интерактивная диаграмма урона, таблицы потерь и пилотов, экспорт, меню и горячие клавиши. Tkinter входит в комплект Python для Windows/macOS; в Linux при необходимости установите пакет `python3-tk`.
 
 ## Быстрый старт
 
@@ -52,17 +62,18 @@ python main.py fits --mode pve
 # Сравнение
 python main.py compare --ships Ishtar Vexor Drake Raven --mode pvp
 
-# Веб-интерфейс
-python main.py web --port 8080
-# открыть http://localhost:8080
+# Десктопное приложение
+python main.py
+# CLI остаётся доступен отдельно:
+python main.py demo
 ```
 
 ## Структура
 
 ```
 EVE_SomRa/
-├── main.py                  # CLI
-├── web_app.py               # Веб-интерфейс (stdlib http.server)
+├── main.py                  # GUI по умолчанию + CLI
+├── desktop_app.py           # Десктопный интерфейс (Tkinter)
 ├── eve_analyzer/
 │   ├── models.py            # Модели: Battle, Killmail, Fit, AnalysisResult
 │   ├── data.py              # База кораблей, фитов, цен
@@ -106,6 +117,7 @@ EVE_SomRa/
 
 ```bash
 python tests/test_analyzer.py
+python tests/test_desktop_helpers.py
 ```
 
 ## Требования
