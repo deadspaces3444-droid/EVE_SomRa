@@ -1,5 +1,6 @@
 """Headless tests for desktop UI's pure data helpers."""
 import sys
+import ast
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from desktop_app import damage_percentages, chart_bars
@@ -33,9 +34,20 @@ def test_demo_fits_ready_for_desktop():
     print("✓ test_demo_fits_ready_for_desktop")
 
 
+def test_statusbar_initialized_before_tabs():
+    source = (Path(__file__).parent.parent / "desktop_app.py").read_text(encoding="utf-8")
+    module = ast.parse(source)
+    window = next(n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "MainWindow")
+    init = next(n for n in window.body if isinstance(n, ast.FunctionDef) and n.name == "__init__")
+    calls = [n.value.func.attr for n in init.body if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and isinstance(n.value.func, ast.Attribute)]
+    assert calls.index("_statusbar") < calls.index("_build_main")
+    print("✓ test_statusbar_initialized_before_tabs")
+
+
 if __name__ == "__main__":
     test_damage_percentages()
     test_empty_damage()
     test_chart_data()
     test_demo_fits_ready_for_desktop()
+    test_statusbar_initialized_before_tabs()
     print("\nВсе desktop-helper тесты пройдены!")

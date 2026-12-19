@@ -37,7 +37,7 @@ from eve_analyzer import (
 from eve_analyzer.report import format_isk, text_report
 
 APP_TITLE = "EVE SomRa — Battle Analyzer & Fit Generator"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 
 
 def _write_error_log(details: str) -> str:
@@ -552,8 +552,10 @@ class MainWindow(_TkBase):
         self._center()
         self._style()
         self._menu()
-        self._build_main()
+        # Tabs may update the status bar while they initialize (e.g. ship database).
+        # Create the status variable before constructing any tabs.
         self._statusbar()
+        self._build_main()
         self.bind_all("<Control-o>", lambda e: self.battle_tab.open_file())
         self.bind_all("<Control-e>", lambda e: self.battle_tab.export_report())
         self.bind_all("<F5>", lambda e: self.battle_tab._run_analysis(load_demo_battle()))
