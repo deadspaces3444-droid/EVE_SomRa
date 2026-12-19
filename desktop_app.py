@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import json
 import threading
+import traceback
+import tempfile
 from pathlib import Path
-# Keep non-GUI helpers importable on headless machines without Tcl/Tk.
-# The desktop entry point reports the missing tkinter module with installation guidance.
 try:
     from tkinter import (
         Tk, Frame, Label, Button, Entry, Text, Canvas, Menu, END, BOTH, X, Y,
@@ -25,8 +25,10 @@ except ImportError:
     Tk = Frame = Label = Button = Entry = Text = Canvas = Menu = None
     filedialog = messagebox = ttk = None
     _TtkFrameBase = object
+    _TkBase = object
 else:
     _TtkFrameBase = ttk.Frame
+    _TkBase = Tk
 
 from eve_analyzer import (
     BattleAnalyzer, FitGenerator, ZKillboardFetcher, FileLoader,
@@ -35,7 +37,14 @@ from eve_analyzer import (
 from eve_analyzer.report import format_isk, text_report
 
 APP_TITLE = "EVE SomRa — Battle Analyzer & Fit Generator"
-APP_VERSION = "2.0.0"
+APP_VERSION = "1.0.2"
+
+
+def _write_error_log(details: str) -> str:
+    """Save startup/callback errors somewhere accessible for Windows users."""
+    path = Path(tempfile.gettempdir()) / "EVE-SomRa-error.log"
+    path.write_text(details, encoding="utf-8")
+    return str(path)
 
 # ─── Тёмная EVE-тема ────────────────────────────────────────────────────────
 BG = "#0a0e14"
@@ -129,6 +138,9 @@ class BarChart(_CanvasBase):
 
 
 # ─── Вкладка: Анализ боя ────────────────────────────────────────────────────
+_TtkFrameBase = ttk.Frame if ttk is not None else object
+
+
 class BattleTab(_TtkFrameBase):
     def __init__(self, master, app):
         super().__init__(master)
@@ -138,7 +150,6 @@ class BattleTab(_TtkFrameBase):
         self._build()
 
     def _build(self):
-        # Панель управления
         ctrl = Frame(self, bg=PANEL, padx=10, pady=10)
         ctrl.pack(fill=X, padx=8, pady=(8, 4))
         Label(ctrl, text="Источник:", bg=PANEL, fg=TEXT).pack(side=LEFT)
@@ -153,7 +164,6 @@ class BattleTab(_TtkFrameBase):
         Button(ctrl, text="Открыть файл…", bg=PANEL2, fg=TEXT, activebackground=PANEL2,
                relief="flat", padx=10, pady=4, command=self.open_file).pack(side=LEFT, padx=4)
 
-        # Статистика
         stats = Frame(self, bg=PANEL, padx=10, pady=10)
         stats.pack(fill=X, padx=8, pady=4)
         self.stat_vars = {k: StringVar(value="—") for k in
@@ -173,12 +183,10 @@ class BattleTab(_TtkFrameBase):
                              wraplength=1000, justify="left", anchor=W, padx=10, pady=8)
         self.verdict.pack(fill=X, padx=8, pady=4)
 
-        # Внутренние вкладки
         nb = ttk.Notebook(self)
         nb.pack(fill=BOTH, expand=True, padx=8, pady=(4, 8))
         self.nb = nb
 
-        # — Урон
         f_dmg = Frame(nb, bg=PANEL)
         nb.add(f_dmg, text="💥 Урон")
         self.chart = BarChart(f_dmg)
@@ -189,7 +197,6 @@ class BattleTab(_TtkFrameBase):
             self.dmg_tree.column(c, width=w)
         self.dmg_tree.pack(fill=X, padx=8, pady=(0, 8))
 
-        # — Потери
         f_loss = Frame(nb, bg=PANEL)
         nb.add(f_loss, text="💀 Потери")
         Label(f_loss, text="По кораблям", bg=PANEL, fg=TEXT).pack(anchor=W, padx=8, pady=(8, 0))
@@ -203,7 +210,6 @@ class BattleTab(_TtkFrameBase):
         self.loss_cls.heading("n", text="Потерь")
         self.loss_cls.pack(fill=X, padx=8, pady=4)
 
-        # — Пилоты
         f_pil = Frame(nb, bg=PANEL)
         nb.add(f_pil, text="⭐ Пилоты")
         Label(f_pil, text="Топ атакующих", bg=PANEL, fg=TEXT).pack(anchor=W, padx=8, pady=(8, 0))
@@ -217,7 +223,6 @@ class BattleTab(_TtkFrameBase):
             self.top_v.heading(c, text=t)
         self.top_v.pack(fill=X, padx=8, pady=4)
 
-        # — Рекомендации
         f_rec = Frame(nb, bg=PANEL)
         nb.add(f_rec, text="💡 Рекомендации")
         self.rec_text = Text(f_rec, bg=PANEL2, fg=TEXT, font=("Segoe UI", 11),
@@ -225,7 +230,6 @@ class BattleTab(_TtkFrameBase):
         self.rec_text.pack(fill=BOTH, expand=True, padx=8, pady=8)
         self.rec_text.config(state=DISABLED)
 
-        # — Фиты
         f_fit = Frame(nb, bg=PANEL)
         nb.add(f_fit, text="🛠️ Фиты")
         self.fit_list = ttk.Treeview(f_fit, columns=("s", "v", "m", "dps", "ehp", "p"),
@@ -246,7 +250,6 @@ class BattleTab(_TtkFrameBase):
         Button(btns, text="💾 Экспорт отчёта…", bg=PANEL2, fg=TEXT, relief="flat",
                padx=10, pady=4, command=self.export_report).pack(side=LEFT, padx=4)
 
-    # ── Логика ──
     def analyze(self):
         src = self.src_var.get()
         if src.startswith("zKillboard"):
@@ -291,22 +294,16 @@ class BattleTab(_TtkFrameBase):
         self.stat_vars["winner"].set(result.winner)
         self.stat_vars["avg"].set(fmt_isk(result.avg_ship_value))
         self.verdict.config(text=f"🏆 {result.verdict}")
-
-        # Урон
         self.chart.set_data(chart_bars(result.damage_by_type))
         for row in self.dmg_tree.get_children():
             self.dmg_tree.delete(row)
         for t, pct in damage_percentages(result.damage_by_type):
             self.dmg_tree.insert("", END, values=(t, result.damage_by_type[t], f"{pct:.1f}%"))
-
-        # Потери
         for tree, data in [(self.loss_ship, result.losses_by_ship), (self.loss_cls, result.losses_by_class)]:
             for row in tree.get_children():
                 tree.delete(row)
             for k, v in sorted(data.items(), key=lambda x: -x[1]):
                 tree.insert("", END, values=(k, v))
-
-        # Пилоты
         for tree in (self.top_a, self.top_v):
             for row in tree.get_children():
                 tree.delete(row)
@@ -314,14 +311,10 @@ class BattleTab(_TtkFrameBase):
             self.top_a.insert("", END, values=(a["name"], a["damage"], a["kills"], fmt_isk(a["isk_killed"])))
         for v in result.top_victims[:10]:
             self.top_v.insert("", END, values=(v["name"], v["losses"], fmt_isk(v["isk_lost"])))
-
-        # Рекомендации
         self.rec_text.config(state=NORMAL)
         self.rec_text.delete("1.0", END)
         self.rec_text.insert(INSERT, "\n\n".join(f"• {r}" for r in result.recommendations))
         self.rec_text.config(state=DISABLED)
-
-        # Фиты
         for row in self.fit_list.get_children():
             self.fit_list.delete(row)
         for f in result.suggested_fits:
@@ -348,9 +341,8 @@ class BattleTab(_TtkFrameBase):
             messagebox.showinfo("EVE SomRa", "Сначала выберите фит.")
             return
         idx = self.fit_list.index(sel[0])
-        dna = self.last_result.suggested_fits[idx].dna_string
         self.clipboard_clear()
-        self.clipboard_append(dna)
+        self.clipboard_append(self.last_result.suggested_fits[idx].dna_string)
         self.app.set_status("DNA-строка скопирована в буфер обмена.")
 
     def export_report(self):
@@ -370,7 +362,6 @@ class BattleTab(_TtkFrameBase):
         self.app.set_status(f"Отчёт сохранён: {p.name}")
 
 
-# ─── Вкладка: Генератор фитов ───────────────────────────────────────────────
 class FitsTab(_TtkFrameBase):
     def __init__(self, master, app):
         super().__init__(master)
@@ -402,15 +393,12 @@ class FitsTab(_TtkFrameBase):
                padx=12, pady=4, command=self.get_fit).pack(side=LEFT, padx=4)
         Button(ctrl, text="📋 Копировать DNA", bg=PANEL2, fg=TEXT, relief="flat",
                padx=10, pady=4, command=self.copy_dna).pack(side=LEFT, padx=4)
-
         self.fit_stats = Label(self, text="", bg=PANEL, fg=ACCENT,
                                font=("Segoe UI", 11, "bold"), anchor=W, padx=10, pady=6)
         self.fit_stats.pack(fill=X, padx=8, pady=2)
         self.fit_text = Text(self, bg=PANEL2, fg=TEXT, font=("Consolas", 10), height=16)
         self.fit_text.pack(fill=BOTH, expand=True, padx=8, pady=4)
         self.fit_text.config(state=DISABLED)
-
-        # Сравнение
         cmp_box = Frame(self, bg=PANEL, padx=10, pady=8)
         cmp_box.pack(fill=X, padx=8, pady=(4, 8))
         Label(cmp_box, text="Сравнение (корабли через запятую):", bg=PANEL, fg=TEXT).pack(side=LEFT)
@@ -467,7 +455,6 @@ class FitsTab(_TtkFrameBase):
         self.app.set_status(f"Сравнение: {len(ships)} кораблей")
 
 
-# ─── Вкладка: База кораблей ──────────────────────────────────────────────────
 class DatabaseTab(_TtkFrameBase):
     def __init__(self, master, app):
         super().__init__(master)
@@ -485,9 +472,7 @@ class DatabaseTab(_TtkFrameBase):
                padx=12, pady=4, command=self.load).pack(side=LEFT, padx=4)
         Label(ctrl, text="Двойной клик по кораблю — открыть его фит.",
               bg=PANEL, fg=MUTED).pack(side=LEFT, padx=12)
-
-        self.tree = ttk.Treeview(self, columns=("n", "c", "r", "role", "pvp", "pve"),
-                                 show="headings")
+        self.tree = ttk.Treeview(self, columns=("n", "c", "r", "role", "pvp", "pve"), show="headings")
         for c, t, w in [("n", "Корабль", 150), ("c", "Класс", 130), ("r", "Раса", 110),
                         ("role", "Роль", 220), ("pvp", "PvP фит", 80), ("pve", "PvE фит", 80)]:
             self.tree.heading(c, text=t)
@@ -522,7 +507,6 @@ class DatabaseTab(_TtkFrameBase):
         self.app.notebook.select(fits_tab)
 
 
-# ─── Вкладка: Помощь ────────────────────────────────────────────────────────
 class HelpTab(_TtkFrameBase):
     def __init__(self, master):
         super().__init__(master)
@@ -555,7 +539,6 @@ class HelpTab(_TtkFrameBase):
         txt.config(state=DISABLED)
 
 
-# ─── Главное окно ───────────────────────────────────────────────────────────
 _TkBase = Tk if Tk is not None else object
 
 
@@ -575,6 +558,14 @@ class MainWindow(_TkBase):
         self.bind_all("<Control-e>", lambda e: self.battle_tab.export_report())
         self.bind_all("<F5>", lambda e: self.battle_tab._run_analysis(load_demo_battle()))
 
+    def report_callback_exception(self, exc, val, tb):
+        details = "".join(traceback.format_exception(exc, val, tb))
+        log_path = _write_error_log(details)
+        try:
+            messagebox.showerror("EVE SomRa — ошибка", f"Произошла ошибка приложения. Подробности сохранены в:\n{log_path}\n\n{val}")
+        except Exception:
+            pass
+
     def _center(self):
         self.update_idletasks()
         x = (self.winfo_screenwidth() - self.winfo_width()) // 2
@@ -586,12 +577,9 @@ class MainWindow(_TkBase):
         st.theme_use("clam")
         st.configure("TFrame", background=PANEL)
         st.configure("TNotebook", background=PANEL, borderwidth=0)
-        st.configure("TNotebook.Tab", background=PANEL2, foreground=TEXT,
-                     padding=(14, 6), font=("Segoe UI", 10))
-        st.configure("Treeview", background=PANEL2, fieldbackground=PANEL2,
-                     foreground=TEXT, rowheight=24, font=("Segoe UI", 10))
-        st.configure("Treeview.Heading", background=PANEL, foreground=MUTED,
-                     font=("Segoe UI", 9, "bold"))
+        st.configure("TNotebook.Tab", background=PANEL2, foreground=TEXT, padding=(14, 6), font=("Segoe UI", 10))
+        st.configure("Treeview", background=PANEL2, fieldbackground=PANEL2, foreground=TEXT, rowheight=24, font=("Segoe UI", 10))
+        st.configure("Treeview.Heading", background=PANEL, foreground=MUTED, font=("Segoe UI", 9, "bold"))
         st.configure("TCombobox", fieldbackground=PANEL2, foreground=TEXT)
         st.configure("TButton", background=PANEL2, foreground=TEXT, padding=6)
 
@@ -628,37 +616,35 @@ class MainWindow(_TkBase):
         bar = Frame(self, bg=PANEL, height=26)
         bar.pack(side=BOTTOM, fill=X)
         self.status_var = StringVar(value="Готово.")
-        Label(bar, textvariable=self.status_var, bg=PANEL, fg=MUTED,
-              font=("Segoe UI", 9), anchor=W).pack(side=LEFT, padx=10)
-        Label(bar, text=f"v{APP_VERSION}", bg=PANEL, fg=MUTED,
-              font=("Segoe UI", 9)).pack(side=RIGHT, padx=10)
+        Label(bar, textvariable=self.status_var, bg=PANEL, fg=MUTED, font=("Segoe UI", 9), anchor=W).pack(side=LEFT, padx=10)
+        Label(bar, text=f"v{APP_VERSION}", bg=PANEL, fg=MUTED, font=("Segoe UI", 9)).pack(side=RIGHT, padx=10)
 
     def set_status(self, text: str):
         self.status_var.set(text)
 
     def _about(self):
-        messagebox.showinfo("О программе",
-                            f"{APP_TITLE}\nВерсия {APP_VERSION}\n\n"
-                            "Анализ итогов боёв EVE Online и подбор фитов PvP/PvE.\n"
-                            "Источники данных: zKillboard API, ESI, JSON/CSV.\n"
-                            "Python + Tkinter (стандартная библиотека).")
+        messagebox.showinfo("О программе", f"{APP_TITLE}\nВерсия {APP_VERSION}\n\nАнализ итогов боёв EVE Online и подбор фитов PvP/PvE.\nИсточники данных: zKillboard API, ESI, JSON/CSV.\nPython + Tkinter (стандартная библиотека).")
 
 
 def run():
-    if Tk is None:
-        print("Не удалось запустить GUI: модуль tkinter не установлен.")
-        print("Windows/macOS: используйте установщик Python с Tcl/Tk.")
-        print("Ubuntu/Debian: sudo apt install python3-tk")
-        raise SystemExit(1)
     try:
+        if Tk is None:
+            raise RuntimeError("Модуль tkinter не установлен.")
         app = MainWindow()
-    except Exception as e:
-        print(f"Не удалось запустить GUI: {e}")
-        print("Убедитесь, что Python собран с поддержкой tkinter.")
-        print("Windows/macOS: tkinter есть в стандартном Python.")
-        print("Linux: sudo apt install python3-tk")
+        app.mainloop()
+    except Exception:
+        details = traceback.format_exc()
+        try:
+            log_path = _write_error_log(details)
+        except Exception:
+            log_path = "не удалось сохранить лог"
+        print(details)
+        try:
+            messagebox.showerror("EVE SomRa не запустилась",
+                                 f"Не удалось запустить приложение.\n\nЛог ошибки:\n{log_path}\n\n{details[-1800:]}")
+        except Exception:
+            pass
         raise SystemExit(1)
-    app.mainloop()
 
 
 if __name__ == "__main__":

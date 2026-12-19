@@ -4,7 +4,7 @@
 
 Запуск графического приложения:
 
-- **Windows:** скачайте `EVE-SomRa.exe` в разделе Assets релиза и запустите двойным щелчком. Установка Python не требуется.
+- **Windows:** скачайте `EVE-SomRa.exe` в разделе Assets релиза и запустите двойным щелчком. Установка Python не требуется. Если окно не открылось, запустите `EVE-SomRa-Debug.exe` из командной строки — он покажет ошибку; GUI-версия также сохраняет лог в `%TEMP%\\EVE-SomRa-error.log`.
 - **Python:** `python main.py` или `python main.py desktop` (нужен Python 3.10+ с Tkinter).
 
 Windows `.exe` собирается автоматически GitHub Actions при выпуске версии и прикрепляется к релизу.

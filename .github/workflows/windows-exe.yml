@@ -32,7 +32,10 @@ jobs:
       - name: Build standalone desktop executable
         run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name EVE-SomRa main.py
 
-      - name: Attach executable to GitHub release
+      - name: Build diagnostic executable with visible error output
+        run: python -m PyInstaller --noconfirm --clean --onefile --console --name EVE-SomRa-Debug main.py
+
+      - name: Attach executables to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ inputs.release_tag || github.ref_name }}" "dist/EVE-SomRa.exe" --clobber
+        run: gh release upload "${{ inputs.release_tag || github.ref_name }}" "dist/EVE-SomRa.exe" "dist/EVE-SomRa-Debug.exe" --clobber
