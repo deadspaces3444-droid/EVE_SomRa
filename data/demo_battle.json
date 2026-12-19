@@ -1,0 +1,16 @@
+{
+  "battle_id": "demo-001",
+  "name": "Демо-бой: Jita Gate Camp",
+  "system": "Jita",
+  "date": "2026-12-01",
+  "side_a_names": ["Pilot_A1", "Pilot_A2", "Pilot_A3", "Pilot_A4", "Pilot_A5", "Pilot_A6", "Pilot_A7"],
+  "side_b_names": ["Pilot_B1", "Pilot_B2", "Pilot_B3", "Pilot_B4", "Pilot_B5", "Pilot_B6", "Pilot_B7"],
+  "killmails": [
+    {"killmail_id": 1, "killmail_hash": "a", "victim_id": 101, "victim_name": "Pilot_A1", "victim_ship": "Vexor", "victim_ship_type_id": 626, "victim_isk": 28000000, "attacker_id": 201, "attacker_name": "Pilot_B1", "attacker_ship": "Ishtar", "attacker_ship_type_id": 353, "damage_done": 45000, "final_blow": true, "weapon_type": "Drone", "damage_type": "Thermal", "timestamp": "2026-12-01T10:00:00Z", "system": "Jita"},
+    {"killmail_id": 2, "killmail_hash": "b", "victim_id": 102, "victim_name": "Pilot_A2", "victim_ship": "Drake", "victim_ship_type_id": 358, "victim_isk": 65000000, "attacker_id": 202, "attacker_name": "Pilot_B2", "attacker_ship": "Vagabond", "attacker_ship_type_id": 357, "damage_done": 62000, "final_blow": true, "weapon_type": "Autocannon", "damage_type": "Explosive", "timestamp": "2026-12-01T10:01:00Z", "system": "Jita"},
+    {"killmail_id": 4, "killmail_hash": "d", "victim_id": 201, "victim_name": "Pilot_B1", "victim_ship": "Ishtar", "victim_ship_type_id": 353, "victim_isk": 85000000, "attacker_id": 101, "attacker_name": "Pilot_A1", "attacker_ship": "Vexor", "attacker_ship_type_id": 626, "damage_done": 78000, "final_blow": true, "weapon_type": "Drone", "damage_type": "Thermal", "timestamp": "2026-12-01T10:03:00Z", "system": "Jita"},
+    {"killmail_id": 5, "killmail_hash": "e", "victim_id": 202, "victim_name": "Pilot_B2", "victim_ship": "Vagabond", "victim_ship_type_id": 357, "victim_isk": 120000000, "attacker_id": 102, "attacker_name": "Pilot_A2", "attacker_ship": "Drake", "attacker_ship_type_id": 358, "damage_done": 95000, "final_blow": true, "weapon_type": "Heavy Missile", "damage_type": "Kinetic", "timestamp": "2026-12-01T10:04:00Z", "system": "Jita"},
+    {"killmail_id": 7, "killmail_hash": "g", "victim_id": 204, "victim_name": "Pilot_B4", "victim_ship": "Machariel", "victim_ship_type_id": 369, "victim_isk": 450000000, "attacker_id": 104, "attacker_name": "Pilot_A4", "attacker_ship": "Hurricane", "attacker_ship_type_id": 624, "damage_done": 180000, "final_blow": true, "weapon_type": "Autocannon", "damage_type": "Explosive", "timestamp": "2026-12-01T10:06:00Z", "system": "Jita"},
+    {"killmail_id": 6, "killmail_hash": "f", "victim_id": 104, "victim_name": "Pilot_A4", "victim_ship": "Hurricane", "victim_ship_type_id": 624, "victim_isk": 70000000, "attacker_id": 204, "attacker_name": "Pilot_B4", "attacker_ship": "Machariel", "attacker_ship_type_id": 369, "damage_done": 110000, "final_blow": true, "weapon_type": "Autocannon", "damage_type": "Explosive", "timestamp": "2026-12-01T10:05:00Z", "system": "Jita"}
+  ]
+}
